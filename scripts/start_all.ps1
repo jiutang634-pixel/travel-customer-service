@@ -1,4 +1,4 @@
-# Start all services of the travel customer-service demo, each in its own window.
+﻿# Start all services of the travel customer-service demo, each in its own window.
 # Usage:
 #   powershell -ExecutionPolicy Bypass -File scripts\start_all.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\start_all.ps1 -WithFrontend

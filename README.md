@@ -92,15 +92,31 @@ powershell -ExecutionPolicy Bypass -File scripts\verify.ps1
 
 ## 二、环境依赖
 
-| 组件 | 地址 | 说明 |
+> 下面「地址」列是**开发时的示例环境**，你需要换成自己的：所有连接信息都写在各自的 `.env` 里，代码里没有硬编码任何地址。
+
+| 组件 | 示例地址 | 说明 |
 |---|---|---|
-| MySQL 8 | 本机 `3306`，`root/123456` | 库 `travel`（43 张表，600 订单 / 78 产品） |
-| PostgreSQL | `192.168.10.100:5432`，`customer_service/customer_service` | 库 `customer_service`、`ai_customer_service` |
-| Redis | `192.168.10.100:6379` | 实时推送通道（必需，非可选） |
+| MySQL 8 | `127.0.0.1:3306`，`root/<你的密码>` | 库 `travel`（43 张表，600 订单 / 78 产品） |
+| PostgreSQL | `127.0.0.1:5432`，`customer_service/customer_service` | 库 `customer_service`、`ai_customer_service` |
+| Redis | `127.0.0.1:6379` | 实时推送通道（必需，非可选） |
 | 主模型 | DeepSeek `deepseek-chat` | 生成回复 |
 | 备用模型 / 护栏 | 智谱 GLM `glm-4-flash` | 主备切换 + 前置分诊 + 语义护栏 |
 
-> 原 `.env` 的 `192.168.200.158` 是旧实验环境 IP，本机虚拟机为 `192.168.10.100`（VM `D:\ecommerce-cs`）。
+**你需要自己准备**：MySQL 8、PostgreSQL 16（含 `pgvector` 镜像亦可）、Redis 7。三者可以全装在本机，也可以像原作者那样放在同一台虚拟机里，只要 `.env` 指向对即可。
+
+原作者的环境是：MySQL 装 Windows 本机、PostgreSQL 与 Redis 装在 VMware 虚拟机（`192.168.10.100`）。`scripts\precheck.ps1` 会**从 `.env` 读取地址**去做连通性检查，所以在你的机器上同样适用。
+
+### 配置 `.env`（必需，仓库里只有模板）
+
+```powershell
+copy biz-data\.env.example biz-data\.env
+copy customer-service\.env.example customer-service\.env
+copy ai-service\.env.example ai-service\.env
+copy frontend\user-frontend\.env.example frontend\user-frontend\.env
+copy frontend\admin-frontend\.env.example frontend\admin-frontend\.env
+```
+
+然后至少修改这几项：`biz-data\.env` 的 `DB_PASSWORD`；`customer-service\.env` 的 `DATABASE_URL`、`REDIS_URL`；`ai-service\.env` 的 `DATABASE_URL`、`LLM_API_KEY`（必填）、`LLM_FALLBACK_API_KEY`（可选，不填则无语义护栏）。
 
 ## 三、快速开始
 
@@ -251,6 +267,8 @@ powershell -ExecutionPolicy Bypass -File scripts\verify.ps1
 4. **Redis 是主链路**：`RealtimeWorker` 发布 / WebSocket 订阅，地址硬编码旧 IP 会让推送无声失效（事件一直不标记已发布）。
 5. **LLM-as-judge 会误判**：GLM 把"请点击按钮前往取消"判成"声称已执行"。解法是关键词预筛（只把"已为您/已提交"这类完成式措辞送审）+ 提示词给出正反例。
 6. **业务服务缺 CORS**：原电商服务自带 `CORSMiddleware`，`travel-data` 没有。前端在 5173 调 8001 会被浏览器拦截，表现是 `Failed to fetch`（聊天能通是因为客服服务有 CORS，容易误判为服务挂了）。已给 `biz-data` 补齐 5173/5174 白名单。
+7. **PowerShell 读 UTF-8 的 `.env` 会丢行**：`.env` 里有中文注释时，`Get-Content` 默认按 ANSI 解码，中文字节会吞掉后面的换行，导致 `REDIS_URL` 被当成注释的一部分而读不到（表现是 Redis 检查被跳过、推送静默失效）。脚本里必须写 `Get-Content -Encoding UTF8`。
+8. **PowerShell 5.1 执行含中文的 `.ps1`**：脚本若为 UTF-8 无 BOM 且含中文，会解析报错（`Unexpected token`）。本仓库的脚本已加 BOM，自己改脚本时注意保持。
 
 ## 八、与原项目的差异（如实说明）
 

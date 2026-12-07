@@ -1,4 +1,4 @@
-# Initialize all databases from scratch (safe to re-run; tables are dropped and recreated).
+﻿# Initialize all databases from scratch (safe to re-run; tables are dropped and recreated).
 # Usage:
 #   powershell -ExecutionPolicy Bypass -File scripts\init_project.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\init_project.ps1 -SkipData   # 不重新造业务数据
@@ -12,7 +12,8 @@ $failures = @()
 function Read-DotEnv([string]$path) {
     $map = @{}
     if (-not (Test-Path $path)) { return $map }
-    Get-Content $path | ForEach-Object {
+    # Force UTF8: .env contains Chinese comments, and default ANSI decoding swallows following newlines
+    Get-Content $path -Encoding UTF8 | ForEach-Object {
         if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$') {
             $map[$Matches[1]] = $Matches[2].Trim()
         }
@@ -31,6 +32,24 @@ foreach ($service in @("biz-data", "customer-service", "ai-service")) {
     }
 }
 if ($failures.Count -gt 0) { Write-Host "Install dependencies first." -ForegroundColor Red; exit 1 }
+
+# ---------- 0.5 configuration files ----------
+Write-Host ""
+Write-Host "=== 0.5 Configuration files ===" -ForegroundColor Cyan
+foreach ($service in @("biz-data", "customer-service", "ai-service")) {
+    $envPath = Join-Path $root "$service\.env"
+    if (Test-Path $envPath) {
+        Write-Host "[ok]   $service\.env" -ForegroundColor Green
+    } else {
+        Write-Host "[fail] $service\.env missing -> copy $service\.env.example to $service\.env and fill in your values" -ForegroundColor Red
+        $failures += "$service-env"
+    }
+}
+if ($failures.Count -gt 0) {
+    Write-Host ""
+    Write-Host "Create the .env files first (they are git-ignored), then re-run this script." -ForegroundColor Red
+    exit 1
+}
 
 # ---------- 1. locate mysql.exe ----------
 Write-Host ""
