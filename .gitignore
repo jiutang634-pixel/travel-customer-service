@@ -1,0 +1,25 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# ===== Node =====
+node_modules/
+dist/
+
+# ===== 运行时产物 =====
+logs/
+.runtime/
+*.log
+
+# ===== 环境变量（含密钥，不入库）=====
+.env
+.env.local
+*.env
+
+# ===== 编辑器 =====
+.idea/
+.vscode/
+.DS_Store
